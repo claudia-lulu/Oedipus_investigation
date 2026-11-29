@@ -37,7 +37,6 @@ male(theban_shepherd).
 female(jocasta).
 female(merope).
 
-
 % ---------- 3. Known relationships ----------
 
 % Oedipus is married to Jocasta.
@@ -113,22 +112,22 @@ identified_child(Child, Person) :-
 biological_parent(Parent, Person) :-
     accepted(biological_parent(Parent, Person)).
 
+biological_parent(Parent, Person) :-
+    biological_father(Parent, Person);
+    biological_mother(Parent, Person).
+
 % The father is derived from the shepherd's testimony.
-biological_parent(Father, Person) :-
+biological_father(Parent, Person):-
+    male(Parent),
     identified_child(Child, Person),
-    accepted(child_of(Child, Father, _)).
+    accepted(child_of(Child, Parent, _)).
 
 % The mother is derived from the shepherd's testimony.
-biological_parent(Mother, Person) :-
+biological_mother(Parent, Person):-
+    female(Parent),
     identified_child(Child, Person),
-    accepted(child_of(Child, _, Mother)).
-
-biological_father(Parent, Child):-
-    biological_parent(Parent, Child),
-    male(Parent).
-biological_mother(Parent, Child):-
-    biological_parent(Parent, Child),
-    female(Parent).
+    accepted(child_of(Child, _, Parent)).
+    
 
 /* Oedipus' true biological identity is established by the
  shepherd's testimony. */
@@ -173,8 +172,20 @@ married_to_parent(Person, Parent) :-
 
 % -----------------> Prophetie
 %killed your father and marry your mother
-%prophetie_realized(
+prophecy_part_realized(X, kill_father):-
+    prophecy(_, kill_father, X),
+    murderer(X, Father),
+    biological_father(Father, X).
+prophecy_part_realized(X, marry_mother):-
+    prophecy(_, marry_mother, X),
+    marriage(X, Mother),
+    biological_mother(Mother, X).
 
+prophecy_realized(X):-
+    prophecy_part_realized(X, kill_father),
+    prophecy_part_realized(X, marry_mother).
+    
+    
 
 % =================== Investigation Stages ======================
 
@@ -190,11 +201,8 @@ evidence(1, e4, oedipus,
          biological_parent(merope, oedipus)).
                       
 % The prophecy is taught to oedipus
-evidence(1, e15, tiresias,
-         prophecy(kill_father, oedipus)).
-
-evidence(1, e16, tiresias,
-         prophecy(marry_mother, oedipus)).
+prophecy(tiresias, kill_father, oedipus).
+prophecy(tiresias, marry_mother, oedipus).
 
 % He tries to escape to his destiny like his parents
 evidence(2, e17, oedipus,
@@ -311,4 +319,5 @@ withdrawn(4, e2).
    ?- killed_parent(oedipus, Parent).
    ?- married_to_parent(oedipus, Parent).
    ?- accepted(attackers(laius, several)).
+   ?- prophecy_realized(oedipus)
 */
