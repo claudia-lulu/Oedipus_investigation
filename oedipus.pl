@@ -1,6 +1,6 @@
 % =========================================================
 % Oedipus Rex: A Logical Investigation in Prolog
-% Author: Cao Phuong Dang
+% Authora: Cao Phuong Dang
 %
 % Change only ONE current_stage fact at a time:
 %   Stage 1 = initial report
@@ -53,6 +53,13 @@ spouse(X, Y) :-
 
 % ---------- 4. Stage 1: Initial beliefs ----------
 
+% The original prophecy
+evidence(1, e15, oracle,
+         prophecy(kill_father, oedipus)).
+
+evidence(1, e16, oracle,
+         prophecy(marry_mother, oedipus)).
+
 % Creon reports that Laius was killed at the crossroads.
 evidence(1, e1, creon,
          death(laius, crossroads_phocis)).
@@ -72,6 +79,10 @@ evidence(1, e4, oedipus,
 % ---------- 5. Stage 2: Suspicion ----------
 
 % Tiresias accuses Oedipus of being involved in Laius' death.
+
+evidence(2, e17, oedipus,
+         leaves_corinth_to_avoid_prophecy).
+
 evidence(2, e5, tiresias,
          accusation(oedipus, laius)).
 
@@ -88,6 +99,9 @@ evidence(2, e8, oedipus,
          description(older_traveler, older_man_in_carriage)).
 
 % ---------- 6. Stage 3: Adoption evidence ----------
+
+evidence(3, e18, corinthian_messenger,
+         death(polybus, corinth)).
 
 % The Corinthian messenger received an exposed baby from
 % a Theban shepherd.
@@ -110,6 +124,10 @@ withdrawn(3, e3).
 withdrawn(3, e4).
 
 % ---------- 7. Stage 4: Final recognition ----------
+
+% Laius and Jocasta abandon their child
+evidence(4, e17, theban_shepherd,
+         abandoned_child(laius, jocasta, exposed_child)).
 
 % The Theban shepherd states that the exposed child was the
 % child of Laius and Jocasta.
