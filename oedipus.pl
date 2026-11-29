@@ -1,6 +1,6 @@
 % =========================================================
 % Oedipus Rex: A Logical Investigation in Prolog
-% Authora: Cao Phuong Dang
+% Authora: Cao Phuong Dang and Claudia Brunet-Defrenne
 %
 % Change only ONE current_stage fact at a time:
 %   Stage 1 = initial report
@@ -14,6 +14,7 @@
 :- discontiguous evidence/4.
 :- discontiguous withdrawn/2.
 
+% =================== Facts ======================
 % ---------- 1. Investigation control ----------
 
 %current_stage(1).
@@ -23,15 +24,15 @@ current_stage(4).
 
 % ---------- 2. Characters ----------
 
-character(oedipus).
-character(laius).
-character(jocasta).
-character(creon).
-character(tiresias).
-character(polybus).
-character(merope).
-character(corinthian_messenger).
-character(theban_shepherd).
+male(oedipus).
+male(laius).
+female(jocasta).
+male(creon).
+male(tiresias).
+male(polybus).
+female(merope).
+male(corinthian_messenger).
+male(theban_shepherd).
 
 % ---------- 3. Known relationships ----------
 
@@ -45,113 +46,13 @@ former_marriage(laius, jocasta).
 raised_by(oedipus, polybus).
 raised_by(oedipus, merope).
 
-spouse(X, Y) :-
-    marriage(X, Y).
 
-spouse(X, Y) :-
-    marriage(Y, X).
 
-% ---------- 4. Stage 1: Initial beliefs ----------
 
-% The original prophecy
-evidence(1, e15, oracle,
-         prophecy(kill_father, oedipus)).
+% =================== Rules ======================
 
-evidence(1, e16, oracle,
-         prophecy(marry_mother, oedipus)).
-
-% Creon reports that Laius was killed at the crossroads.
-evidence(1, e1, creon,
-         death(laius, crossroads_phocis)).
-
-% The initial report says several robbers killed Laius.
-evidence(1, e2, survivor_report_via_creon,
-         attackers(laius, several)).
-
-% Oedipus initially believes Polybus is his biological father.
-evidence(1, e3, oedipus,
-         biological_parent(polybus, oedipus)).
-
-% Oedipus initially believes Merope is his biological mother.
-evidence(1, e4, oedipus,
-         biological_parent(merope, oedipus)).
-
-% ---------- 5. Stage 2: Suspicion ----------
-
-% Tiresias accuses Oedipus of being involved in Laius' death.
-
-evidence(2, e17, oedipus,
-         leaves_corinth_to_avoid_prophecy).
-
-evidence(2, e5, tiresias,
-         accusation(oedipus, laius)).
-
-% Oedipus recalls killing an older traveler at the crossroads.
-evidence(2, e6, oedipus,
-         killed(oedipus, older_traveler, crossroads_phocis)).
-
-% Jocasta describes Laius as an older man in a carriage.
-evidence(2, e7, jocasta,
-         description(laius, older_man_in_carriage)).
-
-% Oedipus describes the traveler he killed in the same way.
-evidence(2, e8, oedipus,
-         description(older_traveler, older_man_in_carriage)).
-
-% ---------- 6. Stage 3: Adoption evidence ----------
-
-evidence(3, e18, corinthian_messenger,
-         death(polybus, corinth)).
-
-% The Corinthian messenger received an exposed baby from
-% a Theban shepherd.
-evidence(3, e9, corinthian_messenger,
-         received_infant(corinthian_messenger,
-                         theban_shepherd, exposed_child)).
-
-% The Corinthian messenger delivered that baby to Polybus.
-evidence(3, e10, corinthian_messenger,
-         delivered_infant(corinthian_messenger,
-                          polybus, exposed_child)).
-
-% The exposed child grew up to be Oedipus.
-evidence(3, e11, corinthian_messenger,
-         adult_identity(exposed_child, oedipus)).
-
-% The initial beliefs that Polybus and Merope were Oedipus'
-% biological parents are withdrawn.
-withdrawn(3, e3).
-withdrawn(3, e4).
-
-% ---------- 7. Stage 4: Final recognition ----------
-
-% Laius and Jocasta abandon their child
-evidence(4, e17, theban_shepherd,
-         abandoned_child(laius, jocasta, exposed_child)).
-
-% The Theban shepherd states that the exposed child was the
-% child of Laius and Jocasta.
-evidence(4, e12, theban_shepherd,
-         child_of(exposed_child, laius, jocasta)).
-
-% The shepherd confirms that he gave the child to the
-% Corinthian messenger.
-evidence(4, e13, theban_shepherd,
-         handed_over(theban_shepherd,
-                     corinthian_messenger, exposed_child)).
-
-% The investigation accepts that the older traveler killed by
-% Oedipus was Laius. This is an investigative conclusion,
-% not a new eyewitness statement.
-evidence(4, e14, investigative_resolution,
-         same_person(older_traveler, laius)).
-
-% The original report that several robbers killed Laius is
-% no longer accepted.
-withdrawn(4, e2).
-
-% ---------- 8. Evidence availability ----------
-
+% ---------- 4. Evidence availability ----------
+% 
 % An item of evidence is available if it was added at or before
 % the current investigation stage.
 available(Id, Source, Claim) :-
@@ -172,7 +73,11 @@ accepted(Claim) :-
     available(Id, _, Claim),
     \+ withdrawn_now(Id).
 
-% ---------- 9. Inference rules ----------
+% ---------- 5. Inference rules ----------
+
+spouse(X, Y) :-
+    marriage(X, Y);
+    marriage(Y, X).
 
 % A person is accused if Tiresias accuses them concerning Laius.
 accused(Person) :-
@@ -217,6 +122,13 @@ biological_parent(Mother, Person) :-
     identified_child(Child, Person),
     accepted(child_of(Child, _, Mother)).
 
+biological_father(Parent, Child):-
+    biological_parent(Parent, Child),
+    male(Parent).
+biological_mother(Parent, Child):-
+    biological_parent(Parent, Child),
+    female(Parent).
+
 % A person is a murderer if they killed a traveler, the traveler
 % is accepted to be the victim, and the victim died at that place.
 murderer(Person, Victim) :-
@@ -242,30 +154,7 @@ true_identity(Person, Father, Mother) :-
     identified_child(Child, Person),
     accepted(child_of(Child, Father, Mother)).
 
-% ---------- 10. Demonstration queries ----------
-%
-% Load the file:
-%   ?- consult('oedipus.pl').
-%
-% Stage 1 queries:
-%   ?- accepted(attackers(laius, several)).
-%   ?- accepted(biological_parent(polybus, oedipus)).
-%   ?- murderer(X, laius).
-%
-% Stage 2 queries:
-%   ?- accused(oedipus).
-%   ?- suspect(oedipus).
-%   ?- murderer(oedipus, laius).
-%
-% Stage 3 queries:
-%   ?- adopted(oedipus).
-%   ?- accepted(biological_parent(polybus, oedipus)).
-%   ?- raised_by(oedipus, polybus).
-%   ?- biological_parent(Parent, oedipus).
-%
-% Stage 4 queries:
-%   ?- murderer(oedipus, laius).
-%   ?- true_identity(oedipus, Father, Mother).
-%   ?- killed_parent(oedipus, Parent).
-%   ?- married_to_parent(oedipus, Parent).
-%   ?- accepted(attackers(laius, several)).
+
+
+
+% =================== Investigation ======================
