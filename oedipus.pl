@@ -17,12 +17,6 @@
 :- discontiguous withdrawn/2.
 
 % =================== Facts ======================
-% ---------- 1. Investigation control ----------
-
-%current_stage(1).
-%current_stage(2).
-%current_stage(3).
-current_stage(4).
 
 % ---------- 2. Characters ----------
 
@@ -319,6 +313,13 @@ evidence(4, e14, investigative_resolution,
 withdrawn(4, e2).
 
 % =================== Demonstration queries ======================
+% ---------- 1. Investigation control ----------
+
+%current_stage(1).
+%current_stage(2).
+%current_stage(3).
+current_stage(4).
+
 % ---------- 10. Demonstration queries ----------
 /*
  Load the file:
