@@ -50,7 +50,13 @@ dead(laius).
 raised_by(oedipus, polybus).
 raised_by(oedipus, merope).
 
+% The prophecy is taught to oedipus
+prophecy(tiresias, murderer(oedipus, X)):- biological_father(X, oedipus).
+prophecy(tiresias, spouse(oedipus, Y)):- biological_mother(Y, oedipus).
 
+% The prophecy is taught to Laius and Jocasta
+prophecy(tiresias, murderer(exposed_child, laius)).
+prophecy(tiresias, spouse(exposed_child, jocasta)).
 
 
 % =================== Rules ======================
@@ -96,9 +102,9 @@ former_marriage(X, Y) :-
  is later identified as that person.*/
 adopted(Person) :-
     accepted(received_infant(Messenger, Shepherd, Child)),
+    dif(Messenger, Shepherd),
     accepted(delivered_infant(Messenger, polybus, Child)),
-    accepted(adult_identity(Child, Person)),
-    dif(Messenger, Shepherd).
+    accepted(adult_identity(Child, Person)).
 
 /* The shepherd and messenger chain identifies the exposed child
  as a particular adult.*/
@@ -110,23 +116,23 @@ identified_child(Child, Person) :-
 /* A directly stated biological-parent claim is accepted only if
  its evidence has not been withdrawn.*/
 biological_parent(Parent, Person) :-
-    accepted(biological_parent(Parent, Person)).
+    accepted(biological_parent(Parent, Person)),!.
 
 biological_parent(Parent, Person) :-
-    biological_father(Parent, Person);
-    biological_mother(Parent, Person).
-
-% The father is derived from the shepherd's testimony.
-biological_father(Parent, Person):-
-    male(Parent),
-    identified_child(Child, Person),
+    identified_child(Child, Person),!,
     accepted(child_of(Child, Parent, _)).
 
+% The father is derived from the shepherd's testimony.
+biological_father(laius, exposed_child).
+biological_father(Parent, Person):-
+    biological_parent(Parent, Person),
+    male(Parent),!.
+
 % The mother is derived from the shepherd's testimony.
+biological_mother(jocasta, exposed_child).
 biological_mother(Parent, Person):-
-    female(Parent),
-    identified_child(Child, Person),
-    accepted(child_of(Child, _, Parent)).
+    biological_parent(Parent, Person),
+    female(Parent),!.
     
 
 /* Oedipus' true biological identity is established by the
@@ -161,33 +167,40 @@ murderer(Person, Victim) :-
  person is their biological parent.*/
 killed_parent(Person, Parent) :-
     murderer(Person, Parent),
-    biological_parent(Parent, Person).
+    biological_parent(Parent, Person),!.
 
 /* A person is married to a biological parent if they are spouses
  and the other person is their biological parent.*/
 married_to_parent(Person, Parent) :-
     spouse(Person, Parent),
-    biological_parent(Parent, Person).
+    biological_parent(Parent, Person),!.
 
 
 % -----------------> Prophetie
 %killed your father and marry your mother
-prophecy_part_realized(X, kill_father):-
-    prophecy(_, kill_father, X),
-    murderer(X, Father),
-    biological_father(Father, X).
-prophecy_part_realized(X, marry_mother):-
-    prophecy(_, marry_mother, X),
-    marriage(X, Mother),
-    biological_mother(Mother, X).
+prophecy_part_realized(X):-
+    prophecy(_, murderer(X, Y)),
+    biological_father(Y, X),
+    murderer(X, Y).
+
+prophecy_part_realized(Y):-
+    prophecy(_, spouse(X, Y)),
+    bioligical_mother(Y, X),
+    spouse(X, Y),!.
 
 prophecy_realized(X):-
-    prophecy_part_realized(X, kill_father),
-    prophecy_part_realized(X, marry_mother).
+    prophecy_part_realized(murderer(X, _)),!,
+    prophecy_part_realized(spouse(X, _)).
     
-    
+% if the person is part of a prophecy where she/He can be killed, murdered, or married somenone 
+prophecy_victim(X):-
+    prophecy(_, murderer(X, _)),!.
+prophecy_victim(X):-
+    prophecy(_, murderer(_, X)),!.
+prophecy_victim(X):-
+    prophecy(_, spouse(X, _)),!.
 
-% =================== Investigation Stages ======================
+% =================== Investigation Stages clues ======================
 
 % ---------- 6. Stage 1: Initial beliefs ----------
 /*init*/
@@ -199,10 +212,6 @@ evidence(1, e3, oedipus,
 % Oedipus initially believes Merope is his biological mother.
 evidence(1, e4, oedipus,
          biological_parent(merope, oedipus)).
-                      
-% The prophecy is taught to oedipus
-prophecy(tiresias, kill_father, oedipus).
-prophecy(tiresias, marry_mother, oedipus).
 
 % He tries to escape to his destiny like his parents
 evidence(2, e17, oedipus,
@@ -300,7 +309,10 @@ withdrawn(4, e2).
  Stage 1 queries:
    ?- accepted(attackers(laius, several)).
    ?- accepted(biological_parent(polybus, oedipus)).
+   ?- prophecy_victim(polybus).
    ?- murderer(X, laius).
+   ?- prophecy_victim(polybus).
+   ?- prophecy_victim(merope).
 
  Stage 2 queries:
    ?- accused(oedipus).
@@ -310,6 +322,7 @@ withdrawn(4, e2).
  Stage 3 queries:
    ?- adopted(oedipus).
    ?- accepted(biological_parent(polybus, oedipus)).
+   ?- prophecy_victim(polybus).
    ?- raised_by(oedipus, polybus).
    ?- biological_parent(Parent, oedipus).
 
