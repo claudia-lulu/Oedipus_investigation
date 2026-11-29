@@ -1,7 +1,7 @@
 % =========================================================
 /* 
  Oedipus Rex: A Logical Investigation in Prolog
- Authora: Cao Phuong Dang and Claudia Brunet-Defrenne
+ Authora: Cao Phuong Dang and Brunet-Defrenne Claudia 
 
  Change only ONE current_stage fact at a time:
    Stage 1 = initial report
@@ -37,6 +37,7 @@ male(theban_shepherd).
 female(jocasta).
 female(merope).
 
+
 % ---------- 3. Known relationships ----------
 
 % Oedipus is married to Jocasta.
@@ -52,11 +53,11 @@ raised_by(oedipus, merope).
 
 % The prophecy is taught to oedipus
 prophecy(tiresias, murderer(oedipus, X)):- biological_father(X, oedipus).
-prophecy(tiresias, spouse(oedipus, Y)):- biological_mother(Y, oedipus).
+prophecy(tiresias, marriage(oedipus, X)):- biological_mother(X, oedipus).
 
 % The prophecy is taught to Laius and Jocasta
 prophecy(tiresias, murderer(exposed_child, laius)).
-prophecy(tiresias, spouse(exposed_child, jocasta)).
+prophecy(tiresias, marriage(exposed_child, jocasta)).
 
 
 % =================== Rules ======================
@@ -82,7 +83,10 @@ withdrawn_now(Id) :-
 accepted(Claim) :-
     available(Id, _, Claim),
     \+ withdrawn_now(Id).
-
+xor(X, Y):-
+    X , \+Y ;
+    \+X , Y.
+    
 % ---------- 5. Inference rules ----------
 
 % ----------> Relationships
@@ -94,6 +98,8 @@ former_marriage(X, Y) :-
     ( dead(X); dead(Y) ),
     spouse(X,Y).
 
+same_person(X, Y) :- accepted(same_person(X, Y)).
+same_person(X, X).
 
 % -------------> Family
 
@@ -114,25 +120,31 @@ identified_child(Child, Person) :-
     accepted(adult_identity(Child, Person)).
 
 /* A directly stated biological-parent claim is accepted only if
- its evidence has not been withdrawn.*/
+ its evidence has not been withdrawn, else we verify, if we found nobody it's unknow.*/
 biological_parent(Parent, Person) :-
-    accepted(biological_parent(Parent, Person)),!.
-
-biological_parent(Parent, Person) :-
-    identified_child(Child, Person),!,
-    accepted(child_of(Child, Parent, _)).
+    xor( ( accepted(biological_parent(Parent, Person));
+          (
+           identified_child(Child, Person),!,
+           (   accepted(child_of(Child, Parent, _)) ; accepted(child_of(Child, _, Parent)))
+          )
+         )
+        ,
+        (var(Parent), Parent = unknow)
+        ).
 
 % The father is derived from the shepherd's testimony.
 biological_father(laius, exposed_child).
 biological_father(Parent, Person):-
     biological_parent(Parent, Person),
-    male(Parent),!.
+    (   \+ (Parent == unknow), male(Parent),!;
+    Parent == unknow).
 
 % The mother is derived from the shepherd's testimony.
 biological_mother(jocasta, exposed_child).
 biological_mother(Parent, Person):-
     biological_parent(Parent, Person),
-    female(Parent),!.
+    (   \+ (Parent == unknow), female(Parent),!;
+    Parent == unknow).
     
 
 /* Oedipus' true biological identity is established by the
@@ -160,7 +172,7 @@ suspect(Person) :-
  is accepted to be the victim, and the victim died at that place.*/
 murderer(Person, Victim) :-
     accepted(killed(Person, Traveler, Place)),
-    accepted(same_person(Traveler, Victim)),
+    same_person(Traveler, Victim),!,
     accepted(death(Victim, Place)).
 
 /* A person killed a parent if they murdered that person and that
@@ -182,25 +194,31 @@ prophecy_part_realized(X):-
     prophecy(_, murderer(X, Y)),
     biological_father(Y, X),
     murderer(X, Y).
-
 prophecy_part_realized(Y):-
-    prophecy(_, spouse(X, Y)),
-    bioligical_mother(Y, X),
+    prophecy(_, murderer(X, Y)),
+    biological_father(Y, X),
+    murderer(X, Y).
+
+prophecy_part_realized(X):-
+    prophecy(_, marriage(X, Y)),
+    biological_mother(Y, X),
+    spouse(X, Y),!.
+prophecy_part_realized(Y):-
+    prophecy(_, marriage(X, Y)),
+    biological_mother(Y, X),
     spouse(X, Y),!.
 
 prophecy_realized(X):-
-    prophecy_part_realized(murderer(X, _)),!,
-    prophecy_part_realized(spouse(X, _)).
+    prophecy_part_realized(X),!,
+    prophecy_part_realized(X).
     
 % if the person is part of a prophecy where she/He can be killed, murdered, or married somenone 
-prophecy_victim(X):-
-    prophecy(_, murderer(X, _)),!.
-prophecy_victim(X):-
-    prophecy(_, murderer(_, X)),!.
-prophecy_victim(X):-
-    prophecy(_, spouse(X, _)),!.
+prophecy_victim(X) :- prophecy(_, murderer(X, _)).
+prophecy_victim(X) :- prophecy(_, murderer(_, X)).
+prophecy_victim(X) :- prophecy(_, marriage(X, _)).
+prophecy_victim(X) :- prophecy(_, marriage(_, X)).
 
-% =================== Investigation Stages clues ======================
+% =================== Investigation Stage Clues ======================
 
 % ---------- 6. Stage 1: Initial beliefs ----------
 /*init*/
@@ -223,7 +241,7 @@ evidence(1, e1, creon,
 
 % The initial report says several robbers killed Laius.
 evidence(1, e2, survivor_report_via_creon,
-         attackers(laius, several)).
+         killed(sevral_robbers, laius, crossroads_phocis)).
 
 
 % ---------- 7. Stage 2: Suspicion ----------
@@ -307,30 +325,30 @@ withdrawn(4, e2).
    ?- consult('oedipus.pl').
 
  Stage 1 queries:
-   ?- accepted(attackers(laius, several)).
+   ?- prophecy_victim(X).
+   ?- accepted(killed(sevral_robbers, laius, crossroads_phocis)).
+   ?- murderer(X, laius).
    ?- accepted(biological_parent(polybus, oedipus)).
    ?- prophecy_victim(polybus).
-   ?- murderer(X, laius).
-   ?- prophecy_victim(polybus).
-   ?- prophecy_victim(merope).
+   ?- prophecy_part_realized(laius).
 
  Stage 2 queries:
    ?- accused(oedipus).
    ?- suspect(oedipus).
-   ?- murderer(oedipus, laius).
+   ?- murderer(oedipus, laius). %just a suspect so false
 
  Stage 3 queries:
    ?- adopted(oedipus).
    ?- accepted(biological_parent(polybus, oedipus)).
-   ?- prophecy_victim(polybus).
    ?- raised_by(oedipus, polybus).
    ?- biological_parent(Parent, oedipus).
+   ?- prophecy_victim(X).
 
  Stage 4 queries:
    ?- murderer(oedipus, laius).
    ?- true_identity(oedipus, Father, Mother).
    ?- killed_parent(oedipus, Parent).
    ?- married_to_parent(oedipus, Parent).
-   ?- accepted(attackers(laius, several)).
-   ?- prophecy_realized(oedipus)
+   ?- accepted(killed(sevral_robbers, laius, crossroads_phocis))..
+   ?- prophecy_realized(oedipus).
 */
